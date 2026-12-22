@@ -314,7 +314,7 @@ export class LocalSpeechWorkerRuntime {
         this.logger.warn({ err }, "Failed to provision Silero VAD model, falling back to bundled");
       }
       const provider = new SherpaSileroTurnDetectionProvider(
-        { modelPath: vadModelPath, loadNative: this.loadNative },
+        { modelPath: vadModelPath, loadNative: this.loadNative, ...readVadTuningFromEnv() },
         this.logger,
       );
       const session = provider.createSession({ logger: this.logger });
@@ -378,4 +378,32 @@ export class LocalSpeechWorkerRuntime {
     }
     this.sendOk(message.requestId);
   }
+}
+
+function readPositiveNumber(name: string): number | undefined {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/**
+ * Optional end-of-turn tuning for the local Silero turn detector:
+ * PASEO_VOICE_VAD_SILENCE_MS (end of turn after this much silence, default 1000),
+ * PASEO_VOICE_VAD_CONFIRM_MS (speech must last this long to start a turn, default 800),
+ * PASEO_VOICE_VAD_THRESHOLD (0..1, default 0.5),
+ * PASEO_VOICE_MAX_TURN_MS (hard cap on one turn, default none).
+ */
+export function readVadTuningFromEnv(): {
+  silenceMs?: number;
+  confirmMs?: number;
+  threshold?: number;
+  maxTurnMs?: number;
+} {
+  return {
+    silenceMs: readPositiveNumber("PASEO_VOICE_VAD_SILENCE_MS"),
+    confirmMs: readPositiveNumber("PASEO_VOICE_VAD_CONFIRM_MS"),
+    threshold: readPositiveNumber("PASEO_VOICE_VAD_THRESHOLD"),
+    maxTurnMs: readPositiveNumber("PASEO_VOICE_MAX_TURN_MS"),
+  };
 }

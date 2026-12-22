@@ -53,6 +53,8 @@ export interface SherpaSileroVadSessionConfig {
   bufferSizeInSeconds?: number;
   confirmMs?: number;
   silenceMs?: number;
+  /** Hard cap on one turn: speech is cut into a new turn after this many ms. 0 or unset = no cap. */
+  maxTurnMs?: number;
   loadNative?: () => Pick<ReturnType<typeof loadSherpaOnnxNode>, "Vad" | "CircularBuffer">;
 }
 
@@ -73,6 +75,8 @@ export class SherpaSileroVadSession extends EventEmitter implements TurnDetectio
   private readonly silenceMs: number;
   private connected = false;
   private phase: VadPhase = { state: "idle" };
+  private readonly maxTurnMs: number;
+  private turnStartedAt = 0;
   private windowTimestamp = 0;
   private readonly logger;
 
@@ -89,6 +93,7 @@ export class SherpaSileroVadSession extends EventEmitter implements TurnDetectio
     this.msPerWindow = (this.windowSize / this.requiredSampleRate) * 1000;
     this.confirmMs = config.confirmMs ?? DEFAULT_CONFIRM_MS;
     this.silenceMs = config.silenceMs ?? DEFAULT_SILENCE_MS;
+    this.maxTurnMs = config.maxTurnMs && config.maxTurnMs > 0 ? config.maxTurnMs : 0;
 
     const threshold = config.threshold ?? DEFAULT_SILERO_THRESHOLD;
 
@@ -205,6 +210,20 @@ export class SherpaSileroVadSession extends EventEmitter implements TurnDetectio
     const detected = this.vad.isDetected();
     const now = this.windowTimestamp;
 
+    if (
+      this.maxTurnMs > 0 &&
+      (this.phase.state === "speaking" || this.phase.state === "ending") &&
+      now - this.turnStartedAt >= this.maxTurnMs
+    ) {
+      this.logger.debug(
+        { elapsed: now - this.turnStartedAt, maxTurnMs: this.maxTurnMs },
+        "[VAD] turn hit the hard cap → idle (speech stopped)",
+      );
+      this.phase = { state: "idle" };
+      this.emit("speech_stopped");
+      return;
+    }
+
     switch (this.phase.state) {
       case "idle": {
         if (detected) {
@@ -231,6 +250,7 @@ export class SherpaSileroVadSession extends EventEmitter implements TurnDetectio
             "[VAD] confirming → speaking (speech confirmed)",
           );
           this.phase = { state: "speaking" };
+          this.turnStartedAt = now;
           this.emit("speech_started");
         }
         break;
