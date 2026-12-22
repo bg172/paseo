@@ -8,6 +8,7 @@ import type {
 } from "./audio-engine-types";
 
 import { createPlaybackQueue } from "./playback";
+import { createCaptureGate, DEFAULT_CAPTURE_GATE } from "./capture-gate";
 
 function getAudioContextCtor(): typeof AudioContext | null {
   if (typeof window === "undefined") {
@@ -47,6 +48,16 @@ async function decodeAudioData(context: AudioContext, buffer: ArrayBuffer): Prom
   return await new Promise<AudioBuffer>((resolve, reject) => {
     context.decodeAudioData(buffer.slice(0), resolve, reject);
   });
+}
+
+function readBargeInRms(): number {
+  try {
+    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem("paseo.voice.bargeInRms");
+    const value = raw === null ? Number.NaN : Number(raw);
+    return Number.isFinite(value) && value > 0 ? value : DEFAULT_CAPTURE_GATE.bargeInRms;
+  } catch {
+    return DEFAULT_CAPTURE_GATE.bargeInRms;
+  }
 }
 
 export function createAudioEngine(
@@ -165,6 +176,7 @@ export function createAudioEngine(
   }
 
   const playback = createPlaybackQueue(playAudio);
+  const captureGate = createCaptureGate({ ...DEFAULT_CAPTURE_GATE, bargeInRms: readBargeInRms() });
 
   async function stopCapture(): Promise<void> {
     refs.started = false;
@@ -274,6 +286,12 @@ export function createAudioEngine(
           callbacks.onVolumeLevel(normalized);
 
           if (refs.muted) {
+            return;
+          }
+          if (
+            _options?.captureMode !== "dictation" &&
+            captureGate.shouldDrop({ playing: playback.isPlaying(), rms, nowMs: performance.now() })
+          ) {
             return;
           }
 
