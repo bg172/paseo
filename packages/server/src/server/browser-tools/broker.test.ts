@@ -849,6 +849,69 @@ describe("BrowserToolsBroker", () => {
     expect(replacement.receivedRequests).toEqual([]);
   });
 
+  test("close_tab of a stranded tab is answered by another connected host", async () => {
+    const broker = createBroker();
+    const owner = new FakeBrowserHostClient("old-window", { label: "Desktop · Window 1" });
+    const unregisterOwner = broker.registerClient(owner);
+    const creation = broker.execute({
+      command: { command: "new_tab", args: {} },
+      workspaceId: "workspace-1",
+    });
+    owner.resolveLatestWith(broker, {
+      requestId: "req-1",
+      ok: true,
+      result: {
+        command: "new_tab",
+        browserId: BROWSER_ID,
+        workspaceId: "workspace-1",
+        url: "https://example.com",
+      },
+    });
+    await creation;
+    unregisterOwner();
+
+    const restarted = new FakeBrowserHostClient("new-window", { label: "Desktop · Window 1 (NEW)" });
+    broker.registerClient(restarted);
+
+    const closing = broker.execute({
+      command: { command: "close_tab", args: { browserId: BROWSER_ID } },
+      workspaceId: "workspace-1",
+    });
+    expect(restarted.receivedRequests).toHaveLength(1);
+    restarted.resolveLatestWith(broker, {
+      requestId: restarted.receivedRequests[0].requestId,
+      ok: true,
+      result: { command: "close_tab", browserId: BROWSER_ID },
+    });
+    await expect(closing).resolves.toMatchObject({
+      ok: true,
+      result: { command: "close_tab", browserId: BROWSER_ID },
+    });
+  });
+
+  test("close_tab of a stranded tab still fails when no other host knows it", async () => {
+    const broker = createBroker();
+    const owner = new FakeBrowserHostClient("old-window", { label: "Desktop · Window 1" });
+    const unregisterOwner = broker.registerClient(owner);
+    const creation = broker.execute({ command: { command: "new_tab", args: {} } });
+    owner.resolveLatestWith(broker, {
+      requestId: "req-1",
+      ok: true,
+      result: { command: "new_tab", browserId: BROWSER_ID, workspaceId: "w", url: "https://example.com" },
+    });
+    await creation;
+    unregisterOwner();
+    const other = new FakeBrowserHostClient("other", { label: "Other · Window 1" });
+    broker.registerClient(other);
+    const closing = broker.execute({ command: { command: "close_tab", args: { browserId: BROWSER_ID } } });
+    other.resolveLatestWith(broker, {
+      requestId: other.receivedRequests[0].requestId,
+      ok: false,
+      error: { code: "browser_tab_not_found", message: "No browser tab found" },
+    });
+    await expect(closing).resolves.toMatchObject({ ok: false, error: { code: "browser_no_host" } });
+  });
+
   test("reconnecting the same host reclaims its stranded browser ids", async () => {
     const broker = createBroker();
     const owner = new FakeBrowserHostClient("host-1");

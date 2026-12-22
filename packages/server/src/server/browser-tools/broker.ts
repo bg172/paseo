@@ -155,6 +155,14 @@ export class BrowserToolsBroker {
     }
 
     const command = request.data.command;
+    if (command.command === "close_tab" && this.isStrandedTab(command.args.browserId)) {
+      const rerouted = await this.closeStrandedTab({
+        request: request.data,
+        browserId: command.args.browserId,
+        timeoutMs: input.timeoutMs ?? this.defaultTimeoutMs,
+      });
+      return rerouted;
+    }
     const host =
       command.command === "new_tab"
         ? this.selectHostForNewTab(requestId, input.browserHostId)
@@ -285,6 +293,41 @@ export class BrowserToolsBroker {
         ),
       },
     };
+  }
+
+  /**
+   * A tab whose owning app window disconnected (an app restart gives its windows new identities, so
+   * the old host id is never reclaimed) can still be closed by another connected host: the tab list
+   * and the tab's record are persisted by the desktop app profile that every window of that app
+   * shares, and closing needs no live webview. Ask each connected host in turn; the one that does
+   * not know the tab answers browser_tab_not_found and the next is tried. Only used when the tab is stranded.
+   */
+  private isStrandedTab(browserId: string): boolean {
+    const ownerId = this.browserHostByBrowserId.get(browserId);
+    return ownerId !== undefined && !this.clients.has(ownerId);
+  }
+
+  private async closeStrandedTab(params: {
+    request: BrowserAutomationExecuteRequest;
+    browserId: string;
+    timeoutMs: number;
+  }): Promise<BrowserToolsResponsePayload> {
+    for (const host of this.clients.values()) {
+      if (!host.supportedCommands.has("close_tab")) continue;
+      const payload = await this.sendRequest({
+        host,
+        request: { ...params.request, requestId: this.createRequestId() },
+        timeoutMs: params.timeoutMs,
+      });
+      if (payload.ok) {
+        this.browserHostByBrowserId.delete(params.browserId);
+        return { ...payload, requestId: params.request.requestId };
+      }
+    }
+    return this.strandedBrowserTabFailure({
+      requestId: params.request.requestId,
+      browserId: params.browserId,
+    });
   }
 
   private selectHostForNewTab(requestId: string, browserHostId: string | undefined): HostSelection {
