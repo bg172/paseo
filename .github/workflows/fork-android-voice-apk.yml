@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      APP_VARIANT: debug # sh.paseo.debug installs next to the store app
+      APP_VARIANT: development # sh.paseo.debug installs next to the store app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
