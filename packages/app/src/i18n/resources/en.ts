@@ -2693,6 +2693,7 @@ export const en = {
       mute: "Mute realtime voice",
       unmute: "Unmute realtime voice",
       stop: "Stop realtime voice and interrupt turn",
+      speaker: "Use phone speaker",
     },
   },
   rewind: {

@@ -57,6 +57,16 @@ class AudioEngine (context: Context) {
         }
     }
     private var communicationRouteActive = false
+
+    companion object {
+        /** Set by hand in the app: play and record on the phone itself while Bluetooth stays connected. */
+        @Volatile private var speakerPreferred = false
+    }
+
+    fun setSpeakerPreferred(preferred: Boolean) {
+        speakerPreferred = preferred
+        if (communicationRouteActive) mainHandler.post { updateAudioRouting() }
+    }
     private var bridgeWindowStartedAtMs = System.currentTimeMillis()
     private var micEvents = 0
     private var micBytes = 0L
@@ -136,7 +146,10 @@ class AudioEngine (context: Context) {
             val devices = audioManager.availableCommunicationDevices
             // A2DP is a music output, not a microphone route. Android chooses the matching
             // input for a valid communication sink (including SCO and BLE headsets).
-            val selected = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+            val speaker = if (speakerPreferred) {
+                devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            } else null
+            val selected = speaker ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
                 it.type == AudioDeviceInfo.TYPE_BLE_HEADSET }
                 ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
                     it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
@@ -153,12 +166,12 @@ class AudioEngine (context: Context) {
             @Suppress("DEPRECATION")
             val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             // Before Android 12, A2DP signals a connected headset; start SCO to open its mic.
-            val bluetooth = devices.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+            val bluetooth = !speakerPreferred && devices.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
                 it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
             @Suppress("DEPRECATION")
             if (bluetooth) audioManager.startBluetoothSco() else audioManager.stopBluetoothSco()
             @Suppress("DEPRECATION")
-            audioManager.isSpeakerphoneOn = !bluetooth && !devices.any {
+            audioManager.isSpeakerphoneOn = speakerPreferred || !bluetooth && !devices.any {
                 it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
                     it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
                     it.type == AudioDeviceInfo.TYPE_USB_HEADSET

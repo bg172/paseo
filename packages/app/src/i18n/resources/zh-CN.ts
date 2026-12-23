@@ -2643,6 +2643,7 @@ export const zhCN: TranslationResources = {
       mute: "静音实时语音",
       unmute: "取消静音实时语音",
       stop: "停止实时语音并中断回合",
+      speaker: "使用手机扬声器",
     },
   },
   rewind: {

@@ -23,6 +23,11 @@ export function bypassVoiceProcessing(bypass: boolean) {
   return ExpoTwoWayAudioModule.bypassVoiceProcessing(bypass);
 }
 
+/** Android: use the phone's own speaker and mic instead of a connected Bluetooth device. */
+export function setSpeakerPreferred(preferred: boolean) {
+  ExpoTwoWayAudioModule.setSpeakerPreferred?.(preferred);
+}
+
 export function toggleRecording(val: boolean): boolean {
   return ExpoTwoWayAudioModule.toggleRecording(val);
 }

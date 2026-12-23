@@ -87,6 +87,10 @@ class ExpoTwoWayAudioModule : Module() {
              audioEngine?.bypassVoiceProcessing(bypass)
          }
 
+         Function("setSpeakerPreferred") { preferred: Boolean ->
+             audioEngine?.setSpeakerPreferred(preferred)
+         }
+
          Function("isPlaying") {
              audioEngine?.isPlaying ?: false
          }
