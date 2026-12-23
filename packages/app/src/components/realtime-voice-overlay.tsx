@@ -1,16 +1,16 @@
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import Mic from "lucide-react-native/icons/mic";
 import MicOff from "lucide-react-native/icons/mic-off";
 import Square from "lucide-react-native/icons/square";
-import Volume2 from "lucide-react-native/icons/volume-2";
 import { FOOTER_HEIGHT } from "@/constants/layout";
 import { useVoiceTelemetry } from "@/contexts/voice-context";
-import { canChooseSpeaker, setSpeakerPreferred } from "@/voice/speaker-route";
+import { canChooseAudioOutput } from "@/voice/audio-output";
 import { VolumeMeter } from "./volume-meter";
+import { VoiceOutputMenu } from "./voice-output-menu";
 
 interface RealtimeVoiceOverlayProps {
   isMuted: boolean;
@@ -18,9 +18,6 @@ interface RealtimeVoiceOverlayProps {
   onToggleMute: () => void;
   onStop: () => void;
 }
-
-// The bar is remounted with every voice session; the choice stays until the app is closed.
-let speakerChosen = false;
 
 const OVERLAY_BUTTON_SIZE = 44;
 const OVERLAY_VERTICAL_PADDING = (FOOTER_HEIGHT - OVERLAY_BUTTON_SIZE) / 2;
@@ -34,17 +31,6 @@ export function RealtimeVoiceOverlay({
   const { theme } = useUnistyles();
   const { t } = useTranslation();
   const { volume, isSpeaking } = useVoiceTelemetry();
-  const [speaker, setSpeaker] = useState(speakerChosen);
-  useEffect(() => {
-    speakerChosen = speaker;
-    setSpeakerPreferred(speaker);
-  }, [speaker]);
-  const speakerButtonStyle = useMemo(
-    () => [styles.actionButton, styles.muteButton, speaker ? styles.speakerButtonOn : undefined],
-    [speaker],
-  );
-  const toggleSpeaker = useCallback(() => setSpeaker((on) => !on), []);
-  const speakerState = useMemo(() => ({ selected: speaker }), [speaker]);
   const muteButtonStyle = useMemo(
     () => [
       styles.actionButton,
@@ -70,21 +56,7 @@ export function RealtimeVoiceOverlay({
       </View>
 
       <View style={styles.actionsContainer}>
-        {canChooseSpeaker ? (
-          <Pressable
-            onPress={toggleSpeaker}
-            accessibilityRole="button"
-            accessibilityState={speakerState}
-            accessibilityLabel={t("realtimeVoice.actions.speaker")}
-            style={speakerButtonStyle}
-          >
-            <Volume2
-              size={theme.iconSize.lg}
-              color={speaker ? theme.colors.palette.white : theme.colors.foreground}
-              strokeWidth={2.5}
-            />
-          </Pressable>
-        ) : null}
+        {canChooseAudioOutput ? <VoiceOutputMenu size={OVERLAY_BUTTON_SIZE} /> : null}
 
         <Pressable
           onPress={onToggleMute}
@@ -160,10 +132,6 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface0,
     borderWidth: theme.borderWidth[1],
     borderColor: theme.colors.border,
-  },
-  speakerButtonOn: {
-    backgroundColor: theme.colors.palette.blue[600],
-    borderColor: theme.colors.palette.blue[800],
   },
   muteButtonMuted: {
     backgroundColor: theme.colors.palette.red[600],
