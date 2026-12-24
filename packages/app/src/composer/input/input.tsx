@@ -931,7 +931,10 @@ function resolvePrimaryActionKind(input: {
   isAgentRunning: boolean;
   isSubmitLoading: boolean;
   offersVoiceMode: boolean;
+  isVoiceModeOn: boolean;
 }): PrimaryActionKind {
+  // Beside the voice controls the text field has its own job: it always offers Send, never a Stop.
+  if (input.isVoiceModeOn) return "send";
   if (input.hasSendableContent || input.allowEmptySubmit) return "send";
   if (input.isAgentRunning) return "active";
   if (input.isSubmitLoading) return "send";
@@ -1122,6 +1125,8 @@ interface SendButtonStateInput {
   onSubmitLoadingPress: (() => void) | undefined;
   defaultSendBehavior: "interrupt" | "steer" | "queue";
   isAgentRunning: boolean;
+  isVoiceModeOn: boolean;
+  isEmpty: boolean;
 }
 
 interface SendButtonStateOutput {
@@ -1131,10 +1136,15 @@ interface SendButtonStateOutput {
 }
 
 function computeSendButtonState(input: SendButtonStateInput): SendButtonStateOutput {
+  // In voice mode the button stays a send button: it never stops the agent, and has nothing to do when empty.
   const canPressLoadingButton =
-    input.isSubmitLoading && typeof input.onSubmitLoadingPress === "function";
+    !input.isVoiceModeOn &&
+    input.isSubmitLoading &&
+    typeof input.onSubmitLoadingPress === "function";
   const isSendButtonDisabled =
-    input.disabled || (!canPressLoadingButton && (input.isSubmitDisabled || input.isSubmitLoading));
+    input.disabled ||
+    (input.isVoiceModeOn && input.isEmpty) ||
+    (!canPressLoadingButton && (input.isSubmitDisabled || input.isSubmitLoading));
   const defaultActionQueues = input.defaultSendBehavior === "queue" && input.isAgentRunning;
   return { canPressLoadingButton, isSendButtonDisabled, defaultActionQueues };
 }
@@ -1921,16 +1931,18 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
       ],
     );
 
+    const hasSendableContent = hasSendableComposerContent({
+      hasText: hasLiveText,
+      attachments,
+      hasExternalContent,
+    });
     const primaryActionKind = resolvePrimaryActionKind({
-      hasSendableContent: hasSendableComposerContent({
-        hasText: hasLiveText,
-        attachments,
-        hasExternalContent,
-      }),
+      hasSendableContent,
       allowEmptySubmit,
       isAgentRunning,
       isSubmitLoading,
       offersVoiceMode: voiceModeContent != null,
+      isVoiceModeOn: isRealtimeVoiceForCurrentAgent,
     });
     const { canPressLoadingButton, isSendButtonDisabled, defaultActionQueues } =
       computeSendButtonState({
@@ -1940,6 +1952,8 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         onSubmitLoadingPress,
         defaultSendBehavior,
         isAgentRunning,
+        isVoiceModeOn: isRealtimeVoiceForCurrentAgent,
+        isEmpty: !hasSendableContent && !allowEmptySubmit,
       });
     useIosHardwareKeyboardSubmit({
       isEnabled: isInputFocused && !isSendButtonDisabled,
