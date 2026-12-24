@@ -85,7 +85,7 @@ import { getShortcutOs } from "@/utils/shortcut-platform";
 import { getIsElectron, isNative, isWeb } from "@/constants/platform";
 import { composerMinInputHeight } from "@/constants/presentation";
 import { supportsTouchHaptics } from "@/constants/touch-timing";
-import { useIsCompactFormFactor, VOICE_ROW_HEIGHT } from "@/constants/layout";
+import { useIsCompactFormFactor, VOICE_COLUMN_WIDTH, VOICE_ROW_HEIGHT } from "@/constants/layout";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
 import { RenderProfile } from "@/utils/render-profiler";
 import { ComposerInputPresentation } from "./presentation";
@@ -2630,16 +2630,18 @@ const styles = StyleSheet.create((theme: Theme) => ({
     right: 0,
     bottom: 0,
   },
-  // Voice mode: a row of its own above the text field on narrow screens, a quarter on the left on wide ones.
+  // Voice mode: a row of its own above the text field on narrow screens, a column on the left on wide ones,
+  // wide enough for the meter and three buttons (a quarter of a landscape phone is not).
   inputWrapperSplit: {
-    width: { xs: "100%", md: "75%" },
-    alignSelf: "flex-end",
+    width: { xs: "100%", md: "auto" },
+    alignSelf: { xs: "flex-end", md: "stretch" },
+    marginLeft: { xs: 0, md: VOICE_COLUMN_WIDTH },
     marginTop: { xs: VOICE_ROW_HEIGHT + theme.spacing[2], md: 0 },
   },
   overlayContainerSplit: {
     right: { xs: 0, md: "auto" },
     bottom: { xs: "auto", md: 0 },
-    width: { xs: "100%", md: "25%" },
+    width: { xs: "100%", md: VOICE_COLUMN_WIDTH },
     height: { xs: VOICE_ROW_HEIGHT, md: "100%" },
     paddingRight: { xs: 0, md: theme.spacing[2] },
   },
