@@ -168,7 +168,6 @@ class VoiceCallService : Service() {
             // Set here as well: the activity can pause before onStartCommand has run.
             active = true
             muted = false
-            askForOverlayOnce(context)
             val intent = Intent(context, VoiceCallService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
@@ -188,6 +187,15 @@ class VoiceCallService : Service() {
         fun setAppVisible(value: Boolean) {
             appVisible = value
             current?.refreshOverlay()
+        }
+
+        /**
+         * Call once voice mode is on, so the microphone is allowed: Android 14 refuses a microphone service before
+         * that, and a settings page opened earlier would cover the microphone prompt.
+         */
+        fun confirm(context: Context) {
+            if (current == null) start(context)
+            askForOverlayOnce(context)
         }
 
         /** Opens the system's "Display over other apps" page once; refusing it leaves the notification. */

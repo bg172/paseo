@@ -82,6 +82,11 @@ class ExpoTwoWayAudioModule : Module() {
              null
          }
 
+         Function("confirmVoiceCall") {
+             appContext.reactContext?.let { VoiceCallService.confirm(it) }
+             null
+         }
+
          Function("setVoiceCallMuted") { muted: Boolean ->
              VoiceCallService.setMuted(muted)
          }
