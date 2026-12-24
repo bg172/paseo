@@ -56,6 +56,11 @@ export function setAudioOutput(id: number) {
   ExpoTwoWayAudioModule.setAudioOutput?.(id);
 }
 
+/** Android: scale the voice as it is played, including audio already queued. */
+export function setPlaybackGain(gain: number) {
+  ExpoTwoWayAudioModule.setPlaybackGain?.(gain);
+}
+
 /** Android: whether a phone call also holds back the reply until it ends. */
 export function setPauseOnCall(pause: boolean) {
   ExpoTwoWayAudioModule.setPauseOnCall?.(pause);

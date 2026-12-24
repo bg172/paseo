@@ -139,7 +139,11 @@ class ExpoTwoWayAudioModule : Module() {
              audioEngine?.getAudioOutputs() ?: emptyList<Map<String, Any>>()
          }
 
-         Function("setPauseOnCall") { pause: Boolean ->
+         Function("setPlaybackGain") { gain: Float ->
+            AudioEngine.playbackGain = gain
+        }
+
+        Function("setPauseOnCall") { pause: Boolean ->
             AudioEngine.pauseOnCall = pause
         }
 

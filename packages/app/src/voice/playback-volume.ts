@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
+import { setPlaybackGain } from "@/voice/audio-output";
 
 // How loud the assistant speaks on this device. Level 3 plays the audio as it arrives, so the
 // default changes nothing; above it the peaks are rounded off instead of clipping.
@@ -14,6 +15,7 @@ const listeners = new Set<() => void>();
 
 function setLevel(next: number): void {
   level = next;
+  setPlaybackGain(GAINS[next - 1]);
   for (const listener of listeners) listener();
 }
 
@@ -43,7 +45,7 @@ export function useVoiceVolume(): number {
   return useSyncExternalStore(subscribe, getLevel, getLevel);
 }
 
-/** Scale little-endian PCM16 by the chosen level. */
+/** Scale little-endian PCM16 by the chosen level (web; Android scales while playing). */
 export function applyVoiceVolume(pcm: Uint8Array): Uint8Array {
   const gain = GAINS[level - 1];
   if (gain === 1) return pcm;

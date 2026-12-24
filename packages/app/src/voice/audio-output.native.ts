@@ -4,4 +4,4 @@ import { Platform } from "react-native";
 export const canChooseAudioOutput = Platform.OS === "android";
 
 export { getAudioOutputs, setAudioOutput, type AudioOutput };
-export { setPauseOnCall } from "@getpaseo/expo-two-way-audio";
+export { setPauseOnCall, setPlaybackGain } from "@getpaseo/expo-two-way-audio";

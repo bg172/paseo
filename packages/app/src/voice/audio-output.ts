@@ -12,3 +12,6 @@ export function getAudioOutputs(): AudioOutput[] {
 export function setAudioOutput(_id: number): void {}
 
 export function setPauseOnCall(_pause: boolean): void {}
+
+/** The web engine scales the samples itself. */
+export function setPlaybackGain(_gain: number): void {}

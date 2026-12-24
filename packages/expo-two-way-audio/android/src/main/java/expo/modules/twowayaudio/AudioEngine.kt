@@ -1,4 +1,10 @@
 import android.annotation.SuppressLint
+import kotlin.math.roundToInt
+import kotlin.math.tanh
+import kotlin.math.sign
+import kotlin.math.abs
+import java.nio.ByteOrder
+import java.nio.ByteBuffer
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
@@ -76,6 +82,11 @@ class AudioEngine (context: Context) {
         // A phone call during a conversation: the session stays. Android mutes our microphone for
         // its length anyway; this also holds the reply until the call is over. Outlives an engine.
         @Volatile var pauseOnCall = true
+
+        // How loud the assistant speaks; 1 plays the audio unchanged.
+        @Volatile var playbackGain = 1f
+        private const val GAIN_SLICE_BYTES = 3200 // 100 ms of 16 kHz PCM16
+        private const val KNEE = 0.7
         @Volatile private var chosenOutputId: Int? = null
         /** Connected headsets (AudioDeviceInfo ids), oldest first: the newest one gets the audio. */
         private val headsets = mutableListOf<Int>()
@@ -663,8 +674,30 @@ class AudioEngine (context: Context) {
         }
     }
 
+    /** Little-endian PCM16 at the chosen level, peaks rounded off instead of clipped. */
+    private fun scaled(data: ByteArray, offset: Int, length: Int): ByteArray {
+        val slice = data.copyOfRange(offset, offset + length)
+        val gain = playbackGain
+        if (gain == 1f) return slice
+        val samples = ByteBuffer.wrap(slice).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until slice.size - 1 step 2) {
+            var value = samples.getShort(i) / 32768.0 * gain
+            val size = abs(value)
+            if (size > KNEE) value = sign(value) * (KNEE + (1 - KNEE) * tanh((size - KNEE) / (1 - KNEE)))
+            samples.putShort(i, (value * 32767).roundToInt().toShort())
+        }
+        return slice
+    }
+
     private fun playSample(data: ByteArray) {
-        val written = audioTrack.write(data, 0, data.size)
+        // Scaled slice by slice as it goes out, so a new level is heard within the sentence.
+        var written = 0
+        while (written < data.size) {
+            val length = minOf(GAIN_SLICE_BYTES, data.size - written)
+            val result = audioTrack.write(scaled(data, written, length), 0, length)
+            if (result <= 0) break
+            written += result
+        }
         playbackWrites += 1
         playbackWriteBytes += written.coerceAtLeast(0).toLong()
         Log.d(
