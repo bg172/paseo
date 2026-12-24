@@ -15,6 +15,14 @@ export function stopVoiceCall() {
   if (Platform.OS === "android") ExpoTwoWayAudioModule.stopVoiceCall();
 }
 
+/** Keeps the mute button of the floating controls and the notification in step with the app. */
+export function setVoiceCallMuted(muted: boolean) {
+  if (typeof ExpoTwoWayAudioModule.setVoiceCallMuted !== "function") {
+    return;
+  }
+  ExpoTwoWayAudioModule.setVoiceCallMuted(muted);
+}
+
 export function playPCMData(audioData: Uint8Array) {
   return ExpoTwoWayAudioModule.playPCMData(audioData);
 }
