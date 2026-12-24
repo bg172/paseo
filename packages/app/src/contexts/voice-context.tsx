@@ -8,7 +8,12 @@ import {
   type ReactNode,
 } from "react";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { startVoiceCall, stopVoiceCall } from "@/voice/voice-call";
+import {
+  onVoiceCallAction,
+  setVoiceCallMuted,
+  startVoiceCall,
+  stopVoiceCall,
+} from "@/voice/voice-call";
 import { useSessionStore } from "@/stores/session-store";
 import { createAudioEngine } from "@/audio";
 import type { AudioEngine } from "@/audio";
@@ -158,6 +163,25 @@ export function VoiceProvider({ children }: VoiceProviderProps) {
   const runtime = runtimeRef.current!;
 
   useEffect(() => pluginAudioOutput.attach(engine), [engine]);
+
+  useEffect(() => {
+    const unsubscribeMute = runtime.subscribe(() =>
+      setVoiceCallMuted(runtime.getSnapshot().isMuted),
+    );
+    const unsubscribeActions = onVoiceCallAction((action) => {
+      if (action === "toggleMute") {
+        runtime.toggleMute();
+        return;
+      }
+      void runtime.stopVoice().catch((error) => {
+        console.error("[VoiceProvider] Failed to hang up from the call controls", error);
+      });
+    });
+    return () => {
+      unsubscribeMute();
+      unsubscribeActions();
+    };
+  }, [runtime]);
 
   useEffect(() => {
     return () => {
