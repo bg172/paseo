@@ -9,6 +9,7 @@ import {
 } from "react";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
+  confirmVoiceCall,
   onVoiceCallAction,
   setVoiceCallMuted,
   startVoiceCall,
@@ -165,9 +166,13 @@ export function VoiceProvider({ children }: VoiceProviderProps) {
   useEffect(() => pluginAudioOutput.attach(engine), [engine]);
 
   useEffect(() => {
-    const unsubscribeMute = runtime.subscribe(() =>
-      setVoiceCallMuted(runtime.getSnapshot().isMuted),
-    );
+    let wasVoiceMode = false;
+    const unsubscribeState = runtime.subscribe(() => {
+      const { isMuted, isVoiceMode } = runtime.getSnapshot();
+      if (isVoiceMode && !wasVoiceMode) confirmVoiceCall();
+      wasVoiceMode = isVoiceMode;
+      setVoiceCallMuted(isMuted);
+    });
     const unsubscribeActions = onVoiceCallAction((action) => {
       if (action === "toggleMute") {
         runtime.toggleMute();
@@ -178,7 +183,7 @@ export function VoiceProvider({ children }: VoiceProviderProps) {
       });
     });
     return () => {
-      unsubscribeMute();
+      unsubscribeState();
       unsubscribeActions();
     };
   }, [runtime]);
