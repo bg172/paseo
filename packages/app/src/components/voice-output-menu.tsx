@@ -59,9 +59,10 @@ function StepRow(props: {
   return (
     <View style={styles.row}>
       {props.icon}
-      <Text style={styles.rowTitle}>{props.title}</Text>
+      <Text style={styles.rowTitle} numberOfLines={1}>
+        {props.title}
+      </Text>
       <ToolbarButton
-        size="large"
         round
         label={`${props.title}: ${t("realtimeVoice.actions.quieter")}`}
         disabled={props.atMin}
@@ -70,7 +71,6 @@ function StepRow(props: {
         {minusIcon}
       </ToolbarButton>
       <ToolbarButton
-        size="large"
         round
         label={`${props.title}: ${t("realtimeVoice.actions.louder")}`}
         disabled={props.atMax}
@@ -94,6 +94,9 @@ function OutputItem({ output }: { output: AudioOutput }) {
     </DropdownMenuItem>
   );
 }
+
+// Wide enough for a volume row and its two buttons on one line.
+const MENU_WIDTH = 300;
 
 export function VoiceOutputMenu({ size }: { size: number }) {
   const { t } = useTranslation();
@@ -119,6 +122,7 @@ export function VoiceOutputMenu({ size }: { size: number }) {
       <DropdownMenuContent
         side="top"
         align="end"
+        width={MENU_WIDTH}
         sheetTitle={t("realtimeVoice.actions.audioOutput")}
       >
         {outputs.map((output) => (
@@ -162,7 +166,8 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
-    paddingHorizontal: theme.spacing[3],
+    paddingLeft: theme.spacing[3],
+    paddingRight: theme.spacing[2],
     paddingVertical: theme.spacing[1],
   },
   rowTitle: {
