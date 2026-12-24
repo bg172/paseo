@@ -2706,13 +2706,6 @@ export const ptBR: TranslationResources = {
     },
   },
   realtimeVoice: {
-    floatingControls: {
-      title: "Controles de voz flutuantes",
-      message:
-        "Para silenciar ou desligar enquanto usa outros apps, o Paseo pode mostrar dois botões flutuantes. O Android pede a permissão “Sobrepor a outros apps”. O modo de voz também funciona sem ela.",
-      accept: "Abrir configurações",
-      decline: "Agora não",
-    },
     actions: {
       mute: "Silenciar voz em tempo real",
       unmute: "Ativar voz em tempo real",

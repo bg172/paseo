@@ -87,15 +87,6 @@ class ExpoTwoWayAudioModule : Module() {
              null
          }
 
-         Function("takeVoiceOverlayPrompt") {
-             appContext.reactContext?.let { VoiceCallService.takeOverlayPrompt(it) } ?: false
-         }
-
-         Function("openVoiceOverlaySettings") {
-             appContext.reactContext?.let { VoiceCallService.openOverlaySettings(it) }
-             null
-         }
-
          Function("setVoiceCallMuted") { muted: Boolean ->
              VoiceCallService.setMuted(muted)
          }

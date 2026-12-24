@@ -2639,13 +2639,6 @@ export const zhCN: TranslationResources = {
     },
   },
   realtimeVoice: {
-    floatingControls: {
-      title: "悬浮语音控件",
-      message:
-        "使用其他应用时，Paseo 可以显示两个悬浮按钮，用于静音或挂断。Android 需要你允许“显示在其他应用上层”。不允许也可以使用语音模式。",
-      accept: "打开设置",
-      decline: "暂不",
-    },
     actions: {
       mute: "静音实时语音",
       unmute: "取消静音实时语音",

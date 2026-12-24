@@ -23,19 +23,7 @@ export function confirmVoiceCall() {
   ExpoTwoWayAudioModule.confirmVoiceCall();
 }
 
-/** True once when the floating controls still need the user's permission. */
-export function takeVoiceOverlayPrompt(): boolean {
-  if (typeof ExpoTwoWayAudioModule.takeVoiceOverlayPrompt !== "function") {
-    return false;
-  }
-  return ExpoTwoWayAudioModule.takeVoiceOverlayPrompt();
-}
-
-export function openVoiceOverlaySettings() {
-  ExpoTwoWayAudioModule.openVoiceOverlaySettings?.();
-}
-
-/** Keeps the mute button of the floating controls and the notification in step with the app. */
+/** Keeps the mute button of the notification in step with the app. */
 export function setVoiceCallMuted(muted: boolean) {
   if (typeof ExpoTwoWayAudioModule.setVoiceCallMuted !== "function") {
     return;

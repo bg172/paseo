@@ -5,12 +5,6 @@ export function stopVoiceCall(): void {}
 
 export function confirmVoiceCall(): void {}
 
-export function takeVoiceOverlayPrompt(): boolean {
-  return false;
-}
-
-export function openVoiceOverlaySettings(): void {}
-
 export function setVoiceCallMuted(_muted: boolean): void {}
 
 export function onVoiceCallAction(_handler: (action: "hangUp" | "toggleMute") => void): () => void {

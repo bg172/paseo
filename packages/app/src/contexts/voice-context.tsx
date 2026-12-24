@@ -11,14 +11,10 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
   confirmVoiceCall,
   onVoiceCallAction,
-  openVoiceOverlaySettings,
-  takeVoiceOverlayPrompt,
   setVoiceCallMuted,
   startVoiceCall,
   stopVoiceCall,
 } from "@/voice/voice-call";
-import { confirmDialog } from "@/utils/confirm-dialog";
-import { i18n } from "@/i18n/i18next";
 import { useSessionStore } from "@/stores/session-store";
 import { createAudioEngine } from "@/audio";
 import type { AudioEngine } from "@/audio";
@@ -121,16 +117,6 @@ export function useVoiceAudioEngineOptional(): AudioEngine | null {
   return useContext(VoiceAudioEngineContext);
 }
 
-async function offerFloatingControls(): Promise<void> {
-  const accepted = await confirmDialog({
-    title: i18n.t("realtimeVoice.floatingControls.title"),
-    message: i18n.t("realtimeVoice.floatingControls.message"),
-    confirmLabel: i18n.t("realtimeVoice.floatingControls.accept"),
-    cancelLabel: i18n.t("realtimeVoice.floatingControls.decline"),
-  });
-  if (accepted) openVoiceOverlaySettings();
-}
-
 interface VoiceProviderProps {
   children: ReactNode;
 }
@@ -185,7 +171,6 @@ export function VoiceProvider({ children }: VoiceProviderProps) {
       const { isMuted, isVoiceMode } = runtime.getSnapshot();
       if (isVoiceMode && !wasVoiceMode) {
         confirmVoiceCall();
-        if (takeVoiceOverlayPrompt()) void offerFloatingControls();
       }
       wasVoiceMode = isVoiceMode;
       setVoiceCallMuted(isMuted);
