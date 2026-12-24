@@ -1,3 +1,4 @@
+import { applyVoiceVolume } from "@/voice/playback-volume";
 const floatToInt16 = (sample: number): number => {
   const clamped = Math.max(-1, Math.min(1, sample));
   return clamped < 0 ? Math.round(clamped * 0x8000) : Math.round(clamped * 0x7fff);
@@ -99,7 +100,7 @@ export function playPcm16(
   output: PcmOutput,
 ): Promise<number> {
   if (signal.aborted) return Promise.reject(new Error("Playback stopped"));
-  const pcm = resamplePcm16(bytes, parsePcmSampleRate(mimeType) ?? 24000, 16000);
+  const pcm = applyVoiceVolume(resamplePcm16(bytes, parsePcmSampleRate(mimeType) ?? 24000, 16000));
   const duration = pcm.length / 2 / 16000;
   return new Promise((resolve, reject) => {
     let timeout: ReturnType<typeof setTimeout> | undefined;

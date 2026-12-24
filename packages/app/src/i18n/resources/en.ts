@@ -2694,6 +2694,7 @@ export const en = {
       unmute: "Unmute realtime voice",
       stop: "Stop realtime voice and interrupt turn",
       audioOutput: "Audio output",
+      volume: "Voice volume, level {{level}} of 5",
     },
     outputs: {
       earpiece: "Phone earpiece",

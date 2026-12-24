@@ -1,3 +1,4 @@
+import { applyVoiceVolume } from "@/voice/playback-volume";
 import { parsePcmSampleRate, resampleToPcm16 } from "./pcm";
 import { isElectronRuntime } from "@/desktop/host";
 import type {
@@ -127,7 +128,7 @@ export function createAudioEngine(
     const audioBuffer = type.startsWith("audio/pcm")
       ? pcm16LeToAudioBuffer(
           context,
-          new Uint8Array(arrayBuffer),
+          applyVoiceVolume(new Uint8Array(arrayBuffer)),
           parsePcmSampleRate(type) ?? 24000,
         )
       : await decodeAudioData(context, arrayBuffer);

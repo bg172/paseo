@@ -1,14 +1,16 @@
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import Mic from "lucide-react-native/icons/mic";
 import MicOff from "lucide-react-native/icons/mic-off";
 import Square from "lucide-react-native/icons/square";
+import Volume2 from "lucide-react-native/icons/volume-2";
 import { FOOTER_HEIGHT, useIsCompactFormFactor, VOICE_ROW_HEIGHT } from "@/constants/layout";
 import { useVoiceTelemetry } from "@/contexts/voice-context";
 import { canChooseAudioOutput } from "@/voice/audio-output";
+import { cycleVoiceVolume, restoreVoiceVolume, useVoiceVolume } from "@/voice/playback-volume";
 import { VolumeMeter } from "./volume-meter";
 import { VoiceOutputMenu } from "./voice-output-menu";
 
@@ -33,6 +35,11 @@ export function RealtimeVoiceOverlay({
   const { theme } = useUnistyles();
   const { t } = useTranslation();
   const { volume, isSpeaking } = useVoiceTelemetry();
+  const volumeLevel = useVoiceVolume();
+  useEffect(() => {
+    void restoreVoiceVolume().catch(() => undefined);
+  }, []);
+  const volumeButtonStyle = useMemo(() => [styles.actionButton, styles.muteButton], []);
   const muteButtonStyle = useMemo(
     () => [
       styles.actionButton,
@@ -62,6 +69,16 @@ export function RealtimeVoiceOverlay({
         {canChooseAudioOutput ? (
           <VoiceOutputMenu size={isCompact ? COMPACT_BUTTON_SIZE : OVERLAY_BUTTON_SIZE} />
         ) : null}
+
+        <Pressable
+          onPress={cycleVoiceVolume}
+          accessibilityRole="button"
+          accessibilityLabel={t("realtimeVoice.actions.volume", { level: volumeLevel })}
+          style={volumeButtonStyle}
+        >
+          <Volume2 size={theme.iconSize.sm} color={theme.colors.foreground} strokeWidth={2.5} />
+          <Text style={styles.volumeLevel}>{volumeLevel}</Text>
+        </Pressable>
 
         <Pressable
           onPress={onToggleMute}
@@ -149,6 +166,11 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.palette.red[600],
     borderWidth: theme.borderWidth[1],
     borderColor: theme.colors.palette.red[800],
+  },
+  volumeLevel: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.sm,
+    lineHeight: theme.fontSize.sm + 2,
   },
   buttonDisabled: {
     opacity: 0.5,

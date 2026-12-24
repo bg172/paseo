@@ -2696,6 +2696,7 @@ export const ja: TranslationResources = {
       unmute: "リアルタイム音声のミュートを解除",
       stop: "リアルタイム音声を停止してターンを中断",
       audioOutput: "音声の出力先",
+      volume: "音声の音量 {{level}}/5",
     },
     outputs: {
       earpiece: "受話口",

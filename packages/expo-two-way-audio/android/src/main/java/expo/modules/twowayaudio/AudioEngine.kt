@@ -32,6 +32,9 @@ class AudioEngine (context: Context) {
     @Volatile private lateinit var audioTrack: AudioTrack
     private var musicMode = false
     private var audioFocusRequest: AudioFocusRequest? = null
+    // Held only while a reply plays beside music, so the music gets quieter for that long.
+    private var duckRequest: AudioFocusRequest? = null
+    private val releaseDuck = Runnable { abandonDuck() }
     private val audioSampleQueue: Queue<ByteArray> = LinkedList()
     private var echoCanceler: AcousticEchoCanceler? = null
     private var noiseSuppressor: NoiseSuppressor? = null
@@ -64,6 +67,7 @@ class AudioEngine (context: Context) {
     companion object {
         /** The output picked by hand in the app (an AudioDeviceInfo id); null = automatic. */
         private const val MUSIC_START_MS = 800L
+        private const val DUCK_RELEASE_MS = 1500L
         @Volatile private var chosenOutputId: Int? = null
         /** Connected headsets (AudioDeviceInfo ids), oldest first: the newest one gets the audio. */
         private val headsets = mutableListOf<Int>()
@@ -540,8 +544,33 @@ class AudioEngine (context: Context) {
     }
 
     @SuppressLint("NewApi")
+    private fun duckMusic() {
+        mainHandler.removeCallbacks(releaseDuck)
+        if (!musicMode || duckRequest != null) return
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            .setOnAudioFocusChangeListener { }
+            .build()
+        duckRequest = request
+        audioManager.requestAudioFocus(request)
+    }
+
+    @SuppressLint("NewApi")
+    private fun abandonDuck() {
+        mainHandler.removeCallbacks(releaseDuck)
+        duckRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        duckRequest = null
+    }
+
+    @SuppressLint("NewApi")
     fun playPCMData(data: ByteArray) {
         acquireAudioSessionIfNeeded()
+        duckMusic()
         audioTrack.play()
         audioSampleQueue.add(data)
         playbackEvents += 1
@@ -577,6 +606,8 @@ class AudioEngine (context: Context) {
             }finally {
                 isPlaying = false
                 onOutputVolumeCallback?.invoke(0.0F)
+                // The track still holds the end of the sentence, and the next one follows shortly.
+                mainHandler.postDelayed(releaseDuck, DUCK_RELEASE_MS)
             }
         }
     }
@@ -635,6 +666,7 @@ class AudioEngine (context: Context) {
     }
 
     fun stopPlayback() {
+        abandonDuck()
         audioSampleQueue.clear()
         audioTrack.pause()
         audioTrack.flush()
@@ -657,6 +689,7 @@ class AudioEngine (context: Context) {
 
     @SuppressLint("NewApi")
     fun tearDown() {
+        abandonDuck()
         stopRecording()
         audioTrack.stop()
         releaseCommunicationRoute()

@@ -2749,6 +2749,7 @@ export const fr: TranslationResources = {
       unmute: "Réactiver la voix en temps réel",
       stop: "Arrêter la voix en temps réel et interrompre le tour",
       audioOutput: "Sortie audio",
+      volume: "Volume de la voix, niveau {{level}} sur 5",
     },
     outputs: {
       earpiece: "Écouteur du téléphone",

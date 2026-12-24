@@ -2644,6 +2644,7 @@ export const zhCN: TranslationResources = {
       unmute: "取消静音实时语音",
       stop: "停止实时语音并中断回合",
       audioOutput: "音频输出",
+      volume: "语音音量 {{level}}/5",
     },
     outputs: {
       earpiece: "听筒",

@@ -2697,6 +2697,7 @@ export const ar: TranslationResources = {
       unmute: "إلغاء كتم صوت الوقت الحقيقي",
       stop: "إيقاف الصوت في الوقت الحقيقي ومقاطعة الدوران",
       audioOutput: "إخراج الصوت",
+      volume: "مستوى صوت المساعد، {{level}} من 5",
     },
     outputs: {
       earpiece: "سماعة الأذن",
