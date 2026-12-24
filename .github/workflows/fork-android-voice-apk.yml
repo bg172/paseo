@@ -1,0 +1,30 @@
+name: fork-android-voice-apk
+on:
+  push:
+    branches: [ci/music]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      APP_VARIANT: development # sh.paseo.debug installs next to the store app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: node scripts/npm-retry.mjs ci
+      - run: npm run build:app-deps
+      - run: npx expo prebuild --platform android --non-interactive
+        working-directory: packages/app
+      - run: ./gradlew :app:assembleRelease -x lint -x lintVitalAnalyzeRelease -x lintVitalRelease -x generateReleaseLintModel -x generateReleaseLintVitalModel -PreactNativeArchitectures=arm64-v8a
+        working-directory: packages/app/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paseo-voice-apk
+          path: packages/app/android/app/build/outputs/apk/release/*.apk
