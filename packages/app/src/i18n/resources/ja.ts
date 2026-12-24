@@ -2697,7 +2697,7 @@ export const ja: TranslationResources = {
       audioOutput: "音声の出力先",
       volume: "音声の音量 {{level}}/5",
       voiceVolume: "音声の音量",
-      musicLowering: "読み上げ中の音楽",
+      musicLowering: "音楽を抑える",
       quieter: "小さく",
       louder: "大きく",
       pauseOnCall: "通話中は一時停止",

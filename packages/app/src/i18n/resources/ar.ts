@@ -2698,7 +2698,7 @@ export const ar: TranslationResources = {
       audioOutput: "إخراج الصوت",
       volume: "مستوى صوت المساعد، {{level}} من 5",
       voiceVolume: "مستوى صوت المساعد",
-      musicLowering: "الموسيقى أثناء الكلام",
+      musicLowering: "خفض الموسيقى",
       quieter: "أخفض",
       louder: "أعلى",
       pauseOnCall: "إيقاف مؤقت أثناء المكالمات",

@@ -2730,7 +2730,7 @@ export const es: TranslationResources = {
       audioOutput: "Salida de audio",
       volume: "Volumen de la voz, nivel {{level}} de 5",
       voiceVolume: "Volumen de la voz",
-      musicLowering: "Música al hablar",
+      musicLowering: "Atenuar música",
       quieter: "más bajo",
       louder: "más alto",
       pauseOnCall: "Pausar durante llamadas",

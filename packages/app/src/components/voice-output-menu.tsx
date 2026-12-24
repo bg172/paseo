@@ -99,7 +99,7 @@ function OutputItem({ output }: { output: AudioOutput }) {
 }
 
 // Wide enough for a volume row and its two buttons on one line.
-const MENU_WIDTH = 300;
+const MENU_WIDTH = 320;
 
 export function VoiceOutputMenu({ size }: { size: number }) {
   const { t } = useTranslation();
@@ -170,18 +170,19 @@ const styles = StyleSheet.create((theme) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[2],
+    gap: theme.spacing[1],
     paddingLeft: theme.spacing[3],
-    paddingRight: theme.spacing[2],
+    paddingRight: theme.spacing[1],
     paddingVertical: theme.spacing[1],
   },
   rowTitle: {
     flex: 1,
+    marginLeft: theme.spacing[1],
     color: theme.colors.foreground,
     fontSize: theme.fontSize.sm,
   },
   rowValue: {
-    minWidth: 28,
+    minWidth: 24,
     textAlign: "center",
     color: theme.colors.foreground,
     fontSize: theme.fontSize.sm,

@@ -2749,7 +2749,7 @@ export const fr: TranslationResources = {
       audioOutput: "Sortie audio",
       volume: "Volume de la voix, niveau {{level}} sur 5",
       voiceVolume: "Volume de la voix",
-      musicLowering: "Musique pendant la voix",
+      musicLowering: "Atténuer la musique",
       quieter: "moins fort",
       louder: "plus fort",
       pauseOnCall: "Pause pendant les appels",

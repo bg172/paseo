@@ -2695,7 +2695,7 @@ export const en = {
       audioOutput: "Audio output",
       volume: "Voice volume, level {{level}} of 5",
       voiceVolume: "Voice volume",
-      musicLowering: "Music while speaking",
+      musicLowering: "Music ducking",
       quieter: "quieter",
       louder: "louder",
       pauseOnCall: "Pause during phone calls",
