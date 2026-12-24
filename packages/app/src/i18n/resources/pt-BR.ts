@@ -2712,6 +2712,8 @@ export const ptBR: TranslationResources = {
       audioOutput: "Saída de áudio",
       volume: "Volume da voz, nível {{level}} de 5",
       musicLowering: "Música durante a fala: {{value}}",
+      quieter: "mais baixo",
+      louder: "mais alto",
       pauseOnCall: "Pausar durante ligações",
     },
     outputs: {

@@ -2645,6 +2645,8 @@ export const zhCN: TranslationResources = {
       audioOutput: "音频输出",
       volume: "语音音量 {{level}}/5",
       musicLowering: "朗读时音乐: {{value}}",
+      quieter: "调低",
+      louder: "调高",
       pauseOnCall: "通话时暂停",
     },
     outputs: {

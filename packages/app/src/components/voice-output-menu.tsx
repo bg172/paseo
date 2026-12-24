@@ -1,6 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
 import Music from "lucide-react-native/icons/music";
 import Volume2 from "lucide-react-native/icons/volume-2";
 import {
@@ -10,8 +13,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ToolbarButton } from "@/components/ui/pane-content-toolbar";
 import { useMusicLowering, usePauseOnCall } from "@/voice/audio-switches";
-import { cycleVoiceVolume, useVoiceVolume } from "@/voice/playback-volume";
+import { stepVoiceVolume, useVoiceVolume, VOICE_VOLUME_LEVELS } from "@/voice/playback-volume";
 import { getAudioOutputs, setAudioOutput, type AudioOutput } from "@/voice/audio-output";
 
 const OutputIcon = withUnistyles(Volume2, (theme) => ({
@@ -27,8 +31,56 @@ const VolumeRowIcon = withUnistyles(Volume2, (theme) => ({
   size: theme.iconSize.md,
   color: theme.colors.foreground,
 }));
+const MinusIcon = withUnistyles(Minus, (theme) => ({
+  size: theme.iconSize.md,
+  color: theme.colors.foreground,
+}));
+const PlusIcon = withUnistyles(Plus, (theme) => ({
+  size: theme.iconSize.md,
+  color: theme.colors.foreground,
+}));
 const musicIcon = <MusicIcon />;
 const volumeIcon = <VolumeRowIcon />;
+const minusIcon = <MinusIcon />;
+const plusIcon = <PlusIcon />;
+
+// Not a menu item: it has two buttons, and the menu stays open while they are tried.
+function StepRow(props: {
+  icon: ReactNode;
+  title: string;
+  atMin: boolean;
+  atMax: boolean;
+  onStep: (delta: 1 | -1) => void;
+}) {
+  const { t } = useTranslation();
+  const { onStep } = props;
+  const down = useCallback(() => onStep(-1), [onStep]);
+  const up = useCallback(() => onStep(1), [onStep]);
+  return (
+    <View style={styles.row}>
+      {props.icon}
+      <Text style={styles.rowTitle}>{props.title}</Text>
+      <ToolbarButton
+        size="large"
+        round
+        label={`${props.title}: ${t("realtimeVoice.actions.quieter")}`}
+        disabled={props.atMin}
+        onPress={down}
+      >
+        {minusIcon}
+      </ToolbarButton>
+      <ToolbarButton
+        size="large"
+        round
+        label={`${props.title}: ${t("realtimeVoice.actions.louder")}`}
+        disabled={props.atMax}
+        onPress={up}
+      >
+        {plusIcon}
+      </ToolbarButton>
+    </View>
+  );
+}
 
 function OutputItem({ output }: { output: AudioOutput }) {
   const { t } = useTranslation();
@@ -47,7 +99,7 @@ export function VoiceOutputMenu({ size }: { size: number }) {
   const { t } = useTranslation();
   const [outputs, setOutputs] = useState<AudioOutput[]>([]);
   const volumeLevel = useVoiceVolume();
-  const [musicLowering, nextMusicLowering] = useMusicLowering();
+  const music = useMusicLowering();
   // Also applies the stored choice to the engine when the panel appears.
   const [pauseOnCall, togglePauseOnCall] = usePauseOnCall();
   // Read on every opening: headsets come and go.
@@ -73,15 +125,22 @@ export function VoiceOutputMenu({ size }: { size: number }) {
           <OutputItem key={output.id} output={output} />
         ))}
         <DropdownMenuSeparator />
-        {/* Stays open, so several steps can be tried in a row. */}
-        <DropdownMenuItem leading={volumeIcon} closeOnSelect={false} onSelect={cycleVoiceVolume}>
-          {t("realtimeVoice.actions.volume", { level: volumeLevel })}
-        </DropdownMenuItem>
-        <DropdownMenuItem leading={musicIcon} closeOnSelect={false} onSelect={nextMusicLowering}>
-          {t("realtimeVoice.actions.musicLowering", {
-            value: musicLowering ? `−${musicLowering} dB` : "0",
+        <StepRow
+          icon={volumeIcon}
+          title={t("realtimeVoice.actions.volume", { level: volumeLevel })}
+          atMin={volumeLevel === 1}
+          atMax={volumeLevel === VOICE_VOLUME_LEVELS}
+          onStep={stepVoiceVolume}
+        />
+        <StepRow
+          icon={musicIcon}
+          title={t("realtimeVoice.actions.musicLowering", {
+            value: music.decibels ? `−${music.decibels} dB` : "0",
           })}
-        </DropdownMenuItem>
+          atMin={music.isQuietest}
+          atMax={music.isLoudest}
+          onStep={music.step}
+        />
         <DropdownMenuItem selected={pauseOnCall} showSelectedCheck onSelect={togglePauseOnCall}>
           {t("realtimeVoice.actions.pauseOnCall")}
         </DropdownMenuItem>
@@ -98,5 +157,17 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface0,
     borderWidth: theme.borderWidth[1],
     borderColor: theme.colors.border,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[1],
+  },
+  rowTitle: {
+    flex: 1,
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.sm,
   },
 }));

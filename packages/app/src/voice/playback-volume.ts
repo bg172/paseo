@@ -25,11 +25,22 @@ export async function restoreVoiceVolume(): Promise<void> {
     setLevel(stored);
 }
 
+export const VOICE_VOLUME_LEVELS = GAINS.length;
+
+function choose(next: number): void {
+  chosen = true;
+  setLevel(next);
+  void AsyncStorage.setItem(STORAGE_KEY, String(level)).catch(() => undefined);
+}
+
 /** One step louder; from the loudest it starts again at the quietest. */
 export function cycleVoiceVolume(): void {
-  chosen = true;
-  setLevel((level % GAINS.length) + 1);
-  void AsyncStorage.setItem(STORAGE_KEY, String(level)).catch(() => undefined);
+  choose((level % GAINS.length) + 1);
+}
+
+/** One step louder or quieter; stays at the ends. */
+export function stepVoiceVolume(delta: 1 | -1): void {
+  choose(Math.min(GAINS.length, Math.max(1, level + delta)));
 }
 
 function subscribe(listener: () => void): () => void {

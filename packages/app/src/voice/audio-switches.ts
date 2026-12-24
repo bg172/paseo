@@ -31,8 +31,8 @@ export function usePauseOnCall() {
 // Offered amounts of music lowering in dB; the first is Android's own and the default.
 const LOWERING_STEPS = [14, 10, 6, 3, 0];
 
-/** By how much music is lowered while a reply plays, and a tap to the next amount. */
-export function useMusicLowering(): [number, () => void] {
+/** By how much music is lowered while a reply plays, and one step either way. */
+export function useMusicLowering() {
   const [decibels, setDecibels] = useState(LOWERING_STEPS[0]);
   useEffect(() => {
     void AsyncStorage.getItem("voice.musicLoweringDb")
@@ -46,11 +46,22 @@ export function useMusicLowering(): [number, () => void] {
       })
       .catch(() => undefined);
   }, []);
-  const next = useCallback(() => {
-    const value = LOWERING_STEPS[(LOWERING_STEPS.indexOf(decibels) + 1) % LOWERING_STEPS.length];
-    setDecibels(value);
-    setDuckDecibels(value);
-    void AsyncStorage.setItem("voice.musicLoweringDb", String(value)).catch(() => undefined);
-  }, [decibels]);
-  return [decibels, next];
+  const step = useCallback(
+    (delta: 1 | -1) => {
+      // Louder music means less lowering: further along the list.
+      const index = LOWERING_STEPS.indexOf(decibels) + delta;
+      const value = LOWERING_STEPS[index];
+      if (value === undefined) return;
+      setDecibels(value);
+      setDuckDecibels(value);
+      void AsyncStorage.setItem("voice.musicLoweringDb", String(value)).catch(() => undefined);
+    },
+    [decibels],
+  );
+  return {
+    decibels,
+    step,
+    isQuietest: decibels === LOWERING_STEPS[0],
+    isLoudest: decibels === LOWERING_STEPS[LOWERING_STEPS.length - 1],
+  };
 }

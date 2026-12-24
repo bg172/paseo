@@ -2727,6 +2727,8 @@ export const ru: TranslationResources = {
       audioOutput: "Вывод звука",
       volume: "Громкость голоса, уровень {{level}} из 5",
       musicLowering: "Музыка во время речи: {{value}}",
+      quieter: "тише",
+      louder: "громче",
       pauseOnCall: "Пауза во время телефонного звонка",
     },
     outputs: {

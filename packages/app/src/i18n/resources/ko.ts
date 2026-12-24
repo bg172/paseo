@@ -2696,6 +2696,8 @@ export const ko: TranslationResources = {
       audioOutput: "오디오 출력",
       volume: "음성 볼륨 {{level}}/5",
       musicLowering: "말하는 동안 음악: {{value}}",
+      quieter: "작게",
+      louder: "크게",
       pauseOnCall: "통화 중 일시 정지",
     },
     outputs: {
