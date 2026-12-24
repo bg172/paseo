@@ -143,8 +143,8 @@ class ExpoTwoWayAudioModule : Module() {
             AudioEngine.playbackGain = gain
         }
 
-        Function("setDuckOtherAudio") { duck: Boolean ->
-            AudioEngine.duckOtherAudio = duck
+        Function("setDuckDecibels") { decibels: Int ->
+            AudioEngine.duckDecibels = decibels
         }
 
         Function("setPauseOnCall") { pause: Boolean ->

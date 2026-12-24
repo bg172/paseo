@@ -1,4 +1,5 @@
 import android.annotation.SuppressLint
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.tanh
 import kotlin.math.sign
@@ -44,6 +45,11 @@ class AudioEngine (context: Context) {
     private var modeListener: Any? = null
     private val heldForCall get() = callActive && pauseOnCall
     private val releaseDuck = Runnable { abandonDuck() }
+    // For the steps in between the app lowers the media volume itself and lifts its own voice as much.
+    private var volumeBeforeDuck: Int? = null
+    private var volumeWhileDuck = 0
+    private var duckedBy = 0
+    @Volatile private var duckCompensation = 1f
     private val audioSampleQueue: Queue<ByteArray> = LinkedList()
     private var echoCanceler: AcousticEchoCanceler? = null
     private var noiseSuppressor: NoiseSuppressor? = null
@@ -86,8 +92,10 @@ class AudioEngine (context: Context) {
         // How loud the assistant speaks; 1 plays the audio unchanged.
         @Volatile var playbackGain = 1f
 
-        // Whether music beside the voice gets quieter while a reply plays.
-        @Volatile var duckOtherAudio = true
+        // By how many dB music beside the voice gets quieter while a reply plays. 0 leaves it, 14 is
+        // what Android itself does for may-duck focus.
+        @Volatile var duckDecibels = SYSTEM_DUCK_DB
+        const val SYSTEM_DUCK_DB = 14
         private const val GAIN_SLICE_BYTES = 3200 // 100 ms of 16 kHz PCM16
         private const val KNEE = 0.7
         @Volatile private var chosenOutputId: Int? = null
@@ -587,7 +595,16 @@ class AudioEngine (context: Context) {
     @SuppressLint("NewApi")
     private fun duckMusic() {
         mainHandler.removeCallbacks(releaseDuck)
-        if (!musicMode || !duckOtherAudio || duckRequest != null) return
+        val decibels = duckDecibels
+        // The level was changed since the music was lowered: start again from the user's volume.
+        if (duckedBy != 0 && duckedBy != decibels) abandonDuck()
+        if (!musicMode || decibels <= 0) return
+        if (decibels < SYSTEM_DUCK_DB) {
+            lowerMusicVolume(decibels)
+            return
+        }
+        if (duckRequest != null) return
+        duckedBy = decibels
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -602,8 +619,38 @@ class AudioEngine (context: Context) {
     }
 
     @SuppressLint("NewApi")
+    private fun lowerMusicVolume(decibels: Int) {
+        // Volume in dB is known from Android 9 on; before that only the system amount exists.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || volumeBeforeDuck != null) return
+        val stream = AudioManager.STREAM_MUSIC
+        val device = audioTrack.routedDevice?.type ?: AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+        val current = audioManager.getStreamVolume(stream)
+        val currentDb = audioManager.getStreamVolumeDb(stream, current, device)
+        var index = current
+        while (index > 1 && audioManager.getStreamVolumeDb(stream, index, device) > currentDb - decibels) index--
+        if (index == current) return
+        duckCompensation = 10f.pow((currentDb - audioManager.getStreamVolumeDb(stream, index, device)) / 20f)
+        audioManager.setStreamVolume(stream, index, 0)
+        volumeBeforeDuck = current
+        volumeWhileDuck = index
+        duckedBy = decibels
+    }
+
+    private fun restoreMusicVolume() {
+        val before = volumeBeforeDuck ?: return
+        // Not if the user has turned the volume in the meantime.
+        if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) == volumeWhileDuck) {
+            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, before, 0)
+        }
+        volumeBeforeDuck = null
+        duckCompensation = 1f
+    }
+
+    @SuppressLint("NewApi")
     private fun abandonDuck() {
         mainHandler.removeCallbacks(releaseDuck)
+        restoreMusicVolume()
+        duckedBy = 0
         duckRequest?.let { audioManager.abandonAudioFocusRequest(it) }
         duckRequest = null
     }
@@ -680,7 +727,7 @@ class AudioEngine (context: Context) {
     /** Little-endian PCM16 at the chosen level, peaks rounded off instead of clipped. */
     private fun scaled(data: ByteArray, offset: Int, length: Int): ByteArray {
         val slice = data.copyOfRange(offset, offset + length)
-        val gain = playbackGain
+        val gain = playbackGain * duckCompensation
         if (gain == 1f) return slice
         val samples = ByteBuffer.wrap(slice).order(ByteOrder.LITTLE_ENDIAN)
         for (i in 0 until slice.size - 1 step 2) {

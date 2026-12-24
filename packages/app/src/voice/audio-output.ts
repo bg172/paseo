@@ -16,4 +16,4 @@ export function setPauseOnCall(_pause: boolean): void {}
 /** The web engine scales the samples itself. */
 export function setPlaybackGain(_gain: number): void {}
 
-export function setDuckOtherAudio(_duck: boolean): void {}
+export function setDuckDecibels(_decibels: number): void {}

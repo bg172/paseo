@@ -61,9 +61,9 @@ export function setPlaybackGain(gain: number) {
   ExpoTwoWayAudioModule.setPlaybackGain?.(gain);
 }
 
-/** Android: whether other audio is lowered while the voice plays. */
-export function setDuckOtherAudio(duck: boolean) {
-  ExpoTwoWayAudioModule.setDuckOtherAudio?.(duck);
+/** Android: by how many dB other audio is lowered while the voice plays; 0 leaves it. */
+export function setDuckDecibels(decibels: number) {
+  ExpoTwoWayAudioModule.setDuckDecibels?.(decibels);
 }
 
 /** Android: whether a phone call also holds back the reply until it ends. */

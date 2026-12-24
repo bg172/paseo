@@ -47,7 +47,7 @@ export function VoiceOutputMenu({ size }: { size: number }) {
   const { t } = useTranslation();
   const [outputs, setOutputs] = useState<AudioOutput[]>([]);
   const volumeLevel = useVoiceVolume();
-  const [musicLowering, toggleMusicLowering] = useMusicLowering();
+  const [musicLowering, nextMusicLowering] = useMusicLowering();
   // Also applies the stored choice to the engine when the panel appears.
   const [pauseOnCall, togglePauseOnCall] = usePauseOnCall();
   // Read on every opening: headsets come and go.
@@ -77,9 +77,10 @@ export function VoiceOutputMenu({ size }: { size: number }) {
         <DropdownMenuItem leading={volumeIcon} closeOnSelect={false} onSelect={cycleVoiceVolume}>
           {t("realtimeVoice.actions.volume", { level: volumeLevel })}
         </DropdownMenuItem>
-        {/* Android lowers other audio by a fixed amount (to a fifth, -14 dB); an app can only ask or not. */}
-        <DropdownMenuItem leading={musicIcon} closeOnSelect={false} onSelect={toggleMusicLowering}>
-          {t("realtimeVoice.actions.musicLowering", { value: musicLowering ? "−14 dB" : "0" })}
+        <DropdownMenuItem leading={musicIcon} closeOnSelect={false} onSelect={nextMusicLowering}>
+          {t("realtimeVoice.actions.musicLowering", {
+            value: musicLowering ? `−${musicLowering} dB` : "0",
+          })}
         </DropdownMenuItem>
         <DropdownMenuItem selected={pauseOnCall} showSelectedCheck onSelect={togglePauseOnCall}>
           {t("realtimeVoice.actions.pauseOnCall")}
