@@ -2744,6 +2744,13 @@ export const fr: TranslationResources = {
     },
   },
   realtimeVoice: {
+    floatingControls: {
+      title: "Commandes vocales flottantes",
+      message:
+        "Pour couper le micro ou raccrocher depuis d’autres applis, Paseo peut afficher deux boutons flottants. Android demande d’autoriser « Superposition aux autres applis ». Le mode vocal fonctionne aussi sans cela.",
+      accept: "Ouvrir les réglages",
+      decline: "Pas maintenant",
+    },
     actions: {
       mute: "Couper la voix en temps réel",
       unmute: "Réactiver la voix en temps réel",

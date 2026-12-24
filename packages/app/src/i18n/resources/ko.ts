@@ -2690,6 +2690,13 @@ export const ko: TranslationResources = {
     },
   },
   realtimeVoice: {
+    floatingControls: {
+      title: "플로팅 음성 컨트롤",
+      message:
+        "다른 앱을 사용하면서 음소거하거나 통화를 끊을 수 있도록 Paseo가 플로팅 버튼 두 개를 표시할 수 있습니다. Android에서 ‘다른 앱 위에 표시’ 권한이 필요합니다. 허용하지 않아도 음성 모드는 작동합니다.",
+      accept: "설정 열기",
+      decline: "나중에",
+    },
     actions: {
       mute: "실시간 음성 음소거",
       unmute: "실시간 음성 음소거 해제",

@@ -151,7 +151,7 @@ class VoiceCallService : Service() {
         const val ACTION_HANG_UP = "expo.modules.twowayaudio.HANG_UP"
         const val ACTION_TOGGLE_MUTE = "expo.modules.twowayaudio.TOGGLE_MUTE"
         private const val PREFERENCES = "paseo-voice-call"
-        private const val ASKED_FOR_OVERLAY = "asked-for-overlay"
+        private const val EXPLAINED_OVERLAY = "explained-overlay"
 
         /** Set by the module: passes a button press on to JavaScript, which owns the voice session. */
         var onAction: ((String) -> Unit)? = null
@@ -191,19 +191,23 @@ class VoiceCallService : Service() {
 
         /**
          * Call once voice mode is on, so the microphone is allowed: Android 14 refuses a microphone service before
-         * that, and a settings page opened earlier would cover the microphone prompt.
+         * that.
          */
         fun confirm(context: Context) {
             if (current == null) start(context)
-            askForOverlayOnce(context)
         }
 
-        /** Opens the system's "Display over other apps" page once; refusing it leaves the notification. */
-        private fun askForOverlayOnce(context: Context) {
-            if (VoiceCallOverlay.canShow(context)) return
+        /** True once, if the floating controls are not allowed yet: the app then explains them and asks. */
+        fun takeOverlayPrompt(context: Context): Boolean {
+            if (VoiceCallOverlay.canShow(context)) return false
             val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            if (preferences.getBoolean(ASKED_FOR_OVERLAY, false)) return
-            preferences.edit().putBoolean(ASKED_FOR_OVERLAY, true).apply()
+            if (preferences.getBoolean(EXPLAINED_OVERLAY, false)) return false
+            preferences.edit().putBoolean(EXPLAINED_OVERLAY, true).apply()
+            return true
+        }
+
+        /** The system's "Display over other apps" page. */
+        fun openOverlaySettings(context: Context) {
             try {
                 context.startActivity(
                     Intent(

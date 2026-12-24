@@ -6,7 +6,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import Mic from "lucide-react-native/icons/mic";
 import MicOff from "lucide-react-native/icons/mic-off";
 import Square from "lucide-react-native/icons/square";
-import { FOOTER_HEIGHT } from "@/constants/layout";
+import { FOOTER_HEIGHT, useIsCompactFormFactor, VOICE_ROW_HEIGHT } from "@/constants/layout";
 import { useVoiceTelemetry } from "@/contexts/voice-context";
 import { canChooseAudioOutput } from "@/voice/audio-output";
 import { VolumeMeter } from "./volume-meter";
@@ -21,6 +21,7 @@ interface RealtimeVoiceOverlayProps {
 
 const OVERLAY_BUTTON_SIZE = 44;
 const OVERLAY_VERTICAL_PADDING = (FOOTER_HEIGHT - OVERLAY_BUTTON_SIZE) / 2;
+const COMPACT_BUTTON_SIZE = 32;
 
 export function RealtimeVoiceOverlay({
   isMuted,
@@ -28,6 +29,7 @@ export function RealtimeVoiceOverlay({
   onToggleMute,
   onStop,
 }: RealtimeVoiceOverlayProps) {
+  const isCompact = useIsCompactFormFactor();
   const { theme } = useUnistyles();
   const { t } = useTranslation();
   const { volume, isSpeaking } = useVoiceTelemetry();
@@ -56,7 +58,9 @@ export function RealtimeVoiceOverlay({
       </View>
 
       <View style={styles.actionsContainer}>
-        {canChooseAudioOutput ? <VoiceOutputMenu size={OVERLAY_BUTTON_SIZE} /> : null}
+        {canChooseAudioOutput ? (
+          <VoiceOutputMenu size={isCompact ? COMPACT_BUTTON_SIZE : OVERLAY_BUTTON_SIZE} />
+        ) : null}
 
         <Pressable
           onPress={onToggleMute}
@@ -102,11 +106,11 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
-    height: FOOTER_HEIGHT,
+    height: { xs: VOICE_ROW_HEIGHT, md: FOOTER_HEIGHT },
     borderRadius: theme.borderRadius["2xl"],
     justifyContent: "space-between",
     paddingHorizontal: theme.spacing[2],
-    paddingVertical: OVERLAY_VERTICAL_PADDING,
+    paddingVertical: { xs: 0, md: OVERLAY_VERTICAL_PADDING },
     backgroundColor: theme.colors.surface1,
     borderWidth: theme.borderWidth[1],
     borderColor: theme.colors.border,
@@ -122,8 +126,8 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing[1],
   },
   actionButton: {
-    width: OVERLAY_BUTTON_SIZE,
-    height: OVERLAY_BUTTON_SIZE,
+    width: { xs: COMPACT_BUTTON_SIZE, md: OVERLAY_BUTTON_SIZE },
+    height: { xs: COMPACT_BUTTON_SIZE, md: OVERLAY_BUTTON_SIZE },
     borderRadius: theme.borderRadius.full,
     alignItems: "center",
     justifyContent: "center",

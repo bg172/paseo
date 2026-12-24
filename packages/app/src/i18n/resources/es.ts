@@ -2724,6 +2724,13 @@ export const es: TranslationResources = {
     },
   },
   realtimeVoice: {
+    floatingControls: {
+      title: "Controles de voz flotantes",
+      message:
+        "Para silenciar o colgar mientras usas otras apps, Paseo puede mostrar dos botones flotantes. Android pide permitir «Mostrar sobre otras apps». El modo de voz también funciona sin ello.",
+      accept: "Abrir ajustes",
+      decline: "Ahora no",
+    },
     actions: {
       mute: "Silenciar voz en tiempo real",
       unmute: "Activar voz en tiempo real",

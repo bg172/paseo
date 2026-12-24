@@ -2691,6 +2691,13 @@ export const ja: TranslationResources = {
     },
   },
   realtimeVoice: {
+    floatingControls: {
+      title: "フローティング音声コントロール",
+      message:
+        "他のアプリの使用中にミュートや通話終了ができるよう、Paseo は2つのボタンを浮かせて表示できます。Android では「他のアプリの上に重ねて表示」の許可が必要です。許可しなくても音声モードは使えます。",
+      accept: "設定を開く",
+      decline: "後で",
+    },
     actions: {
       mute: "リアルタイム音声をミュート",
       unmute: "リアルタイム音声のミュートを解除",

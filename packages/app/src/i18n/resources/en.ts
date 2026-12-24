@@ -2689,6 +2689,13 @@ export const en = {
     },
   },
   realtimeVoice: {
+    floatingControls: {
+      title: "Floating voice controls",
+      message:
+        'To mute or hang up while you use other apps, Paseo can show two floating buttons. Android asks you to allow "Display over other apps" for this. Voice mode also works without it.',
+      accept: "Open settings",
+      decline: "Not now",
+    },
     actions: {
       mute: "Mute realtime voice",
       unmute: "Unmute realtime voice",

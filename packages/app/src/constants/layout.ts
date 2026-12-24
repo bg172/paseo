@@ -3,6 +3,8 @@ import { supportsDesktopPaneSplits as presentationSupportsDesktopPaneSplits } fr
 import { useIsCompactViewport } from "@/shell-layout/viewport-context";
 
 export const FOOTER_HEIGHT = 75;
+/** Voice controls in their own row above the text field on narrow screens. */
+export const VOICE_ROW_HEIGHT = 38;
 
 // A bar of icon buttons: touch-sized it is one touch target tall, like an iOS navigation bar.
 export const BAR_HEIGHT = { touch: TOUCH_TARGET, pointer: 36 } as const;
