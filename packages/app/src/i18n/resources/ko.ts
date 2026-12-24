@@ -2696,6 +2696,7 @@ export const ko: TranslationResources = {
       stop: "실시간 음성 중지 및 턴 중단",
       audioOutput: "오디오 출력",
       volume: "음성 볼륨 {{level}}/5",
+      musicLowering: "말하는 동안 음악: {{value}}",
       pauseOnCall: "통화 중 일시 정지",
     },
     outputs: {

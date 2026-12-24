@@ -2697,6 +2697,7 @@ export const ja: TranslationResources = {
       stop: "リアルタイム音声を停止してターンを中断",
       audioOutput: "音声の出力先",
       volume: "音声の音量 {{level}}/5",
+      musicLowering: "読み上げ中の音楽: {{value}}",
       pauseOnCall: "通話中は一時停止",
     },
     outputs: {

@@ -85,6 +85,9 @@ class AudioEngine (context: Context) {
 
         // How loud the assistant speaks; 1 plays the audio unchanged.
         @Volatile var playbackGain = 1f
+
+        // Whether music beside the voice gets quieter while a reply plays.
+        @Volatile var duckOtherAudio = true
         private const val GAIN_SLICE_BYTES = 3200 // 100 ms of 16 kHz PCM16
         private const val KNEE = 0.7
         @Volatile private var chosenOutputId: Int? = null
@@ -584,7 +587,7 @@ class AudioEngine (context: Context) {
     @SuppressLint("NewApi")
     private fun duckMusic() {
         mainHandler.removeCallbacks(releaseDuck)
-        if (!musicMode || duckRequest != null) return
+        if (!musicMode || !duckOtherAudio || duckRequest != null) return
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(
                 AudioAttributes.Builder()
