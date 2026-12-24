@@ -93,7 +93,8 @@ class VoiceCallService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         val mute = Notification.Action.Builder(
-            Icon.createWithResource(this, android.R.drawable.ic_btn_speak_now),
+            // The icon shows the microphone's state: crossed out while muted.
+            Icon.createWithResource(this, if (muted) R.drawable.ic_voice_mic_off else R.drawable.ic_voice_mic),
             if (muted) "Unmute" else "Mute",
             actionIntent(ACTION_TOGGLE_MUTE),
         ).build()
