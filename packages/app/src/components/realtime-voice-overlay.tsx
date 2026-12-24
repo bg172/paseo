@@ -54,6 +54,7 @@ export function RealtimeVoiceOverlay({
           isMuted={isMuted}
           isSpeaking={isSpeaking}
           orientation="horizontal"
+          variant="compact"
         />
       </View>
 
@@ -117,6 +118,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   meterContainer: {
     flex: 1,
+    // Three dots must stay whole, however narrow the panel is beside the text field.
+    minWidth: 32,
+    alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
   },
