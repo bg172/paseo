@@ -29,7 +29,8 @@ class AudioEngine (context: Context) {
 
     private lateinit var audioRecord: AudioRecord
     private lateinit var audioManager: AudioManager
-    private lateinit var audioTrack: AudioTrack
+    @Volatile private lateinit var audioTrack: AudioTrack
+    private var musicMode = false
     private var audioFocusRequest: AudioFocusRequest? = null
     private val audioSampleQueue: Queue<ByteArray> = LinkedList()
     private var echoCanceler: AcousticEchoCanceler? = null
@@ -62,6 +63,7 @@ class AudioEngine (context: Context) {
 
     companion object {
         /** The output picked by hand in the app (an AudioDeviceInfo id); null = automatic. */
+        private const val MUSIC_START_MS = 800L
         @Volatile private var chosenOutputId: Int? = null
         /** Connected headsets (AudioDeviceInfo ids), oldest first: the newest one gets the audio. */
         private val headsets = mutableListOf<Int>()
@@ -182,15 +184,20 @@ class AudioEngine (context: Context) {
         audioManager.registerAudioDeviceCallback(deviceCallback, mainHandler)
         audioManager.registerAudioRecordingCallback(recordingCallback, mainHandler)
 
+        audioTrack = createAudioTrack()
+    }
+
+    private fun createAudioTrack(): AudioTrack {
         val bufferSize = AudioTrack.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_OUT_MONO,
             AUDIO_FORMAT
         )
 
-        audioTrack = AudioTrack(
+        return AudioTrack(
             AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                // Beside music the voice is media too: the call stream has its own, separate volume.
+                .setUsage(if (musicMode) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_VOICE_COMMUNICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build(),
             AudioFormat.Builder()
@@ -202,6 +209,28 @@ class AudioEngine (context: Context) {
             AudioTrack.MODE_STREAM,
             audioManager.generateAudioSessionId()
         )
+    }
+
+    /**
+     * Voice beside the user's music: no audio focus (it pauses or ducks the music) and no call mode
+     * (it lowers the music and moves it to the call route). Chosen when music already plays as a
+     * conversation starts, or starts during it.
+     */
+    @SuppressLint("NewApi")
+    private fun setMusicMode(enabled: Boolean) {
+        if (musicMode == enabled) return
+        musicMode = enabled
+        if (enabled) {
+            audioFocusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+            audioFocusRequest = null
+            releaseCommunicationRoute()
+        }
+        val old = audioTrack
+        val wasPlaying = old.playState == AudioTrack.PLAYSTATE_PLAYING
+        audioTrack = createAudioTrack()
+        if (wasPlaying) audioTrack.play()
+        old.release()
+        Log.i("AudioEngine", "Music mode $enabled")
     }
 
     @SuppressLint("NewApi")
@@ -231,6 +260,7 @@ class AudioEngine (context: Context) {
 
     @SuppressLint("NewApi")
     private fun activateCommunicationRoute() {
+        if (musicMode) return
         communicationRouteActive = true
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         updateAudioRouting()
@@ -301,6 +331,7 @@ class AudioEngine (context: Context) {
 
     @SuppressLint("NewApi")
     private fun requestAudioFocus(): Boolean {
+        if (musicMode) return true
         audioFocusRequest?.let { request ->
             audioManager.abandonAudioFocusRequest(request)
             audioFocusRequest = null
@@ -323,7 +354,15 @@ class AudioEngine (context: Context) {
                         }
                         AudioManager.AUDIOFOCUS_LOSS -> {
                             Log.d("AudioEngine", "Audio focus lost")
-                            handleAudioFocusBlocked()
+                            // A music player takes focus for good, and starts to sound only after that.
+                            mainHandler.postDelayed({
+                                if (audioFocusRequest !== focusRequest) return@postDelayed
+                                if (captureMode == CaptureMode.CONVERSATION && audioManager.isMusicActive) {
+                                    setMusicMode(true)
+                                } else {
+                                    handleAudioFocusBlocked()
+                                }
+                            }, MUSIC_START_MS)
                         }
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                             Log.d("AudioEngine", "Audio focus lost transiently")
@@ -377,6 +416,8 @@ class AudioEngine (context: Context) {
     @RequiresApi(Build.VERSION_CODES.Q)
     @SuppressLint("MissingPermission")
     private fun startRecording(requestFocus: Boolean = true): Boolean {
+        // Not while a reply plays: that is our own sound, and the mode was chosen when it began.
+        if (!isPlaying) setMusicMode(captureMode == CaptureMode.CONVERSATION && audioManager.isMusicActive)
         if (captureMode == CaptureMode.CONVERSATION) activateCommunicationRoute()
         if (requestFocus && !requestAudioFocus()) {
             handleAudioFocusBlocked()
