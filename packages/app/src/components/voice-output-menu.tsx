@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { usePauseOnCall } from "@/voice/pause-on-call";
+import { cycleVoiceVolume, useVoiceVolume } from "@/voice/playback-volume";
 import { getAudioOutputs, setAudioOutput, type AudioOutput } from "@/voice/audio-output";
 
 const OutputIcon = withUnistyles(Volume2, (theme) => ({
@@ -33,6 +34,7 @@ function OutputItem({ output }: { output: AudioOutput }) {
 export function VoiceOutputMenu({ size }: { size: number }) {
   const { t } = useTranslation();
   const [outputs, setOutputs] = useState<AudioOutput[]>([]);
+  const volumeLevel = useVoiceVolume();
   // Also applies the stored choice to the engine when the panel appears.
   const [pauseOnCall, togglePauseOnCall] = usePauseOnCall();
   // Read on every opening: headsets come and go.
@@ -58,6 +60,10 @@ export function VoiceOutputMenu({ size }: { size: number }) {
           <OutputItem key={output.id} output={output} />
         ))}
         <DropdownMenuSeparator />
+        {/* Stays open, so several steps can be tried in a row. */}
+        <DropdownMenuItem closeOnSelect={false} onSelect={cycleVoiceVolume}>
+          {t("realtimeVoice.actions.volume", { level: volumeLevel })}
+        </DropdownMenuItem>
         <DropdownMenuItem selected={pauseOnCall} showSelectedCheck onSelect={togglePauseOnCall}>
           {t("realtimeVoice.actions.pauseOnCall")}
         </DropdownMenuItem>

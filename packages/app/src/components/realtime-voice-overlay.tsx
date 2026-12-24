@@ -70,15 +70,18 @@ export function RealtimeVoiceOverlay({
           <VoiceOutputMenu size={isCompact ? COMPACT_BUTTON_SIZE : OVERLAY_BUTTON_SIZE} />
         ) : null}
 
-        <Pressable
-          onPress={cycleVoiceVolume}
-          accessibilityRole="button"
-          accessibilityLabel={t("realtimeVoice.actions.volume", { level: volumeLevel })}
-          style={volumeButtonStyle}
-        >
-          <Volume2 size={theme.iconSize.sm} color={theme.colors.foreground} strokeWidth={2.5} />
-          <Text style={styles.volumeLevel}>{volumeLevel}</Text>
-        </Pressable>
+        {canChooseAudioOutput ? null : (
+          // Without an output menu to hold it, the volume step is a button of its own.
+          <Pressable
+            onPress={cycleVoiceVolume}
+            accessibilityRole="button"
+            accessibilityLabel={t("realtimeVoice.actions.volume", { level: volumeLevel })}
+            style={volumeButtonStyle}
+          >
+            <Volume2 size={theme.iconSize.sm} color={theme.colors.foreground} strokeWidth={2.5} />
+            <Text style={styles.volumeLevel}>{volumeLevel}</Text>
+          </Pressable>
+        )}
 
         <Pressable
           onPress={onToggleMute}
