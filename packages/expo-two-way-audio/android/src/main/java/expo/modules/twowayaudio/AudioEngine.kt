@@ -34,6 +34,9 @@ class AudioEngine (context: Context) {
     private var audioFocusRequest: AudioFocusRequest? = null
     // Held only while a reply plays beside music, so the music gets quieter for that long.
     private var duckRequest: AudioFocusRequest? = null
+    @Volatile private var callActive = false
+    private var modeListener: Any? = null
+    private val heldForCall get() = callActive && pauseOnCall
     private val releaseDuck = Runnable { abandonDuck() }
     private val audioSampleQueue: Queue<ByteArray> = LinkedList()
     private var echoCanceler: AcousticEchoCanceler? = null
@@ -68,6 +71,11 @@ class AudioEngine (context: Context) {
         /** The output picked by hand in the app (an AudioDeviceInfo id); null = automatic. */
         private const val MUSIC_START_MS = 800L
         private const val DUCK_RELEASE_MS = 1500L
+        private const val CALL_MODE_MS = 500L
+
+        // A phone call during a conversation: the session stays. Android mutes our microphone for
+        // its length anyway; this also holds the reply until the call is over. Outlives an engine.
+        @Volatile var pauseOnCall = true
         @Volatile private var chosenOutputId: Int? = null
         /** Connected headsets (AudioDeviceInfo ids), oldest first: the newest one gets the audio. */
         private val headsets = mutableListOf<Int>()
@@ -187,6 +195,12 @@ class AudioEngine (context: Context) {
         // Initialization must not interrupt music before a capture/playback operation owns a session.
         audioManager.registerAudioDeviceCallback(deviceCallback, mainHandler)
         audioManager.registerAudioRecordingCallback(recordingCallback, mainHandler)
+        // Without focus (beside music) only the mode tells about a call.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val listener = AudioManager.OnModeChangedListener { mode -> onCallState(phoneCallInProgress(mode)) }
+            audioManager.addOnModeChangedListener(context.mainExecutor, listener)
+            modeListener = listener
+        }
 
         audioTrack = createAudioTrack()
     }
@@ -355,13 +369,16 @@ class AudioEngine (context: Context) {
                     when (focusChange) {
                         AudioManager.AUDIOFOCUS_GAIN -> {
                             Log.d("AudioEngine", "Audio focus gained")
+                            if (!phoneCallInProgress()) onCallState(false)
                         }
                         AudioManager.AUDIOFOCUS_LOSS -> {
                             Log.d("AudioEngine", "Audio focus lost")
                             // A music player takes focus for good, and starts to sound only after that.
                             mainHandler.postDelayed({
                                 if (audioFocusRequest !== focusRequest) return@postDelayed
-                                if (captureMode == CaptureMode.CONVERSATION && audioManager.isMusicActive) {
+                                if (captureMode == CaptureMode.CONVERSATION && phoneCallInProgress()) {
+                                    onCallState(true)
+                                } else if (captureMode == CaptureMode.CONVERSATION && audioManager.isMusicActive) {
                                     setMusicMode(true)
                                 } else {
                                     handleAudioFocusBlocked()
@@ -370,7 +387,15 @@ class AudioEngine (context: Context) {
                         }
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                             Log.d("AudioEngine", "Audio focus lost transiently")
-                            handleAudioFocusBlocked()
+                            // The call mode can be set just after the focus is taken.
+                            mainHandler.postDelayed({
+                                if (audioFocusRequest !== focusRequest) return@postDelayed
+                                if (captureMode == CaptureMode.CONVERSATION && phoneCallInProgress()) {
+                                    onCallState(true)
+                                } else {
+                                    handleAudioFocusBlocked()
+                                }
+                            }, CALL_MODE_MS)
                         }
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                             Log.d("AudioEngine", "Audio focus duck requested")
@@ -479,6 +504,8 @@ class AudioEngine (context: Context) {
                 while (isRecording && audioRecord === recorder) {
                     val read = recorder.read(buffer, 0, buffer.size)
                     if (!isRecording || audioRecord !== recorder) break
+                    // Nothing of a phone call reaches the assistant.
+                    if (callActive) continue
                     if (read < 0) throw IllegalStateException("AudioRecord read failed: $read")
                     if (read > 0 && !captureSilenced) {
                         val data = buffer.copyOf(read)
@@ -567,11 +594,34 @@ class AudioEngine (context: Context) {
         duckRequest = null
     }
 
+    private fun phoneCallInProgress(mode: Int = audioManager.mode): Boolean =
+        mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL ||
+            mode == AudioManager.MODE_CALL_SCREENING
+
+    @SuppressLint("NewApi")
+    private fun onCallState(active: Boolean) {
+        if (active == callActive) return
+        callActive = active
+        Log.i("AudioEngine", "Phone call active: $active")
+        if (!::audioTrack.isInitialized) return
+        if (active) {
+            if (pauseOnCall) audioTrack.pause()
+            return
+        }
+        // The call took the route and the focus with it.
+        if (captureMode == CaptureMode.CONVERSATION && isRecording) {
+            releaseCommunicationRoute()
+            activateCommunicationRoute()
+            requestAudioFocus()
+            audioTrack.play()
+        }
+    }
+
     @SuppressLint("NewApi")
     fun playPCMData(data: ByteArray) {
         acquireAudioSessionIfNeeded()
         duckMusic()
-        audioTrack.play()
+        if (!heldForCall) audioTrack.play()
         audioSampleQueue.add(data)
         playbackEvents += 1
         playbackQueuedBytes += data.size.toLong()
@@ -591,6 +641,7 @@ class AudioEngine (context: Context) {
             isPlaying = true
             try {
                 while (audioSampleQueue.isNotEmpty()){
+                    while (heldForCall && isPlaying) Thread.sleep(200)
                     val data = audioSampleQueue.poll()
                     if (data != null){
                         playSample(data)
@@ -699,6 +750,9 @@ class AudioEngine (context: Context) {
         audioFocusRequest = null
         audioManager.unregisterAudioDeviceCallback(deviceCallback)
         audioManager.unregisterAudioRecordingCallback(recordingCallback)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (modeListener as? AudioManager.OnModeChangedListener)?.let { audioManager.removeOnModeChangedListener(it) }
+        }
         audioTrack.release()
         executorServiceMicrophone.shutdownNow()
         executorServicePlayback.shutdownNow()

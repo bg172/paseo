@@ -2695,6 +2695,7 @@ export const en = {
       stop: "Stop realtime voice and interrupt turn",
       audioOutput: "Audio output",
       volume: "Voice volume, level {{level}} of 5",
+      pauseOnCall: "Pause during phone calls",
     },
     outputs: {
       earpiece: "Phone earpiece",

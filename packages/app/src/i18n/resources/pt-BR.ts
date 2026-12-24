@@ -2712,6 +2712,7 @@ export const ptBR: TranslationResources = {
       stop: "Parar voz em tempo real e interromper a resposta",
       audioOutput: "Saída de áudio",
       volume: "Volume da voz, nível {{level}} de 5",
+      pauseOnCall: "Pausar durante ligações",
     },
     outputs: {
       earpiece: "Fone do telefone",

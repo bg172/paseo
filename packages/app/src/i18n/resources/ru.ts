@@ -2727,6 +2727,7 @@ export const ru: TranslationResources = {
       stop: "Остановить голосовой режим реального времени и прервать текущий ответ",
       audioOutput: "Вывод звука",
       volume: "Громкость голоса, уровень {{level}} из 5",
+      pauseOnCall: "Пауза во время телефонного звонка",
     },
     outputs: {
       earpiece: "Разговорный динамик",

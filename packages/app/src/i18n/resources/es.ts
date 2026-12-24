@@ -2730,6 +2730,7 @@ export const es: TranslationResources = {
       stop: "Detener la voz en tiempo real e interrumpir el turno.",
       audioOutput: "Salida de audio",
       volume: "Volumen de la voz, nivel {{level}} de 5",
+      pauseOnCall: "Pausar durante llamadas",
     },
     outputs: {
       earpiece: "Auricular del teléfono",

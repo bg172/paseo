@@ -10,3 +10,5 @@ export function getAudioOutputs(): AudioOutput[] {
 }
 
 export function setAudioOutput(_id: number): void {}
+
+export function setPauseOnCall(_pause: boolean): void {}

@@ -56,6 +56,11 @@ export function setAudioOutput(id: number) {
   ExpoTwoWayAudioModule.setAudioOutput?.(id);
 }
 
+/** Android: whether a phone call also holds back the reply until it ends. */
+export function setPauseOnCall(pause: boolean) {
+  ExpoTwoWayAudioModule.setPauseOnCall?.(pause);
+}
+
 export function toggleRecording(val: boolean): boolean {
   return ExpoTwoWayAudioModule.toggleRecording(val);
 }
