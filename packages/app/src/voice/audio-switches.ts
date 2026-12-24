@@ -59,7 +59,9 @@ export function useMusicLowering() {
     [decibels],
   );
   return {
-    decibels,
+    // 1 (music lowered most) to `levels` (music left as it is).
+    level: LOWERING_STEPS.indexOf(decibels) + 1,
+    levels: LOWERING_STEPS.length,
     step,
     isQuietest: decibels === LOWERING_STEPS[0],
     isLoudest: decibels === LOWERING_STEPS[LOWERING_STEPS.length - 1],

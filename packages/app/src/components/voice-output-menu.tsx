@@ -48,6 +48,8 @@ const plusIcon = <PlusIcon />;
 function StepRow(props: {
   icon: ReactNode;
   title: string;
+  level: number;
+  levels: number;
   atMin: boolean;
   atMax: boolean;
   onStep: (delta: 1 | -1) => void;
@@ -70,6 +72,7 @@ function StepRow(props: {
       >
         {minusIcon}
       </ToolbarButton>
+      <Text style={styles.rowValue}>{`${props.level}/${props.levels}`}</Text>
       <ToolbarButton
         round
         label={`${props.title}: ${t("realtimeVoice.actions.louder")}`}
@@ -131,16 +134,18 @@ export function VoiceOutputMenu({ size }: { size: number }) {
         <DropdownMenuSeparator />
         <StepRow
           icon={volumeIcon}
-          title={t("realtimeVoice.actions.volume", { level: volumeLevel })}
+          title={t("realtimeVoice.actions.voiceVolume")}
+          level={volumeLevel}
+          levels={VOICE_VOLUME_LEVELS}
           atMin={volumeLevel === 1}
           atMax={volumeLevel === VOICE_VOLUME_LEVELS}
           onStep={stepVoiceVolume}
         />
         <StepRow
           icon={musicIcon}
-          title={t("realtimeVoice.actions.musicLowering", {
-            value: music.decibels ? `−${music.decibels} dB` : "0",
-          })}
+          title={t("realtimeVoice.actions.musicLowering")}
+          level={music.level}
+          levels={music.levels}
           atMin={music.isQuietest}
           atMax={music.isLoudest}
           onStep={music.step}
@@ -172,6 +177,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   rowTitle: {
     flex: 1,
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.sm,
+  },
+  rowValue: {
+    minWidth: 28,
+    textAlign: "center",
     color: theme.colors.foreground,
     fontSize: theme.fontSize.sm,
   },
